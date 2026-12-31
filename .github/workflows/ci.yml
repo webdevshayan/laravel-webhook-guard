@@ -31,11 +31,15 @@ jobs:
           coverage: none
 
       - name: Install dependencies
+        # --no-blocking: composer >= 2.11 refuses to install versions with open
+        # security advisories. The matrix must install EOL'd framework lines
+        # (Laravel 11.x) to verify compatibility; CVE monitoring is a separate
+        # concern from compatibility testing (see PUBLISH.md / SHIP_NOTES.md).
         run: |
           if [ "${{ matrix.stability }}" = "prefer-lowest" ]; then
-            composer update --no-interaction --no-progress --prefer-dist --prefer-lowest --prefer-stable --with "orchestra/testbench:${{ matrix.testbench }}"
+            composer update --no-interaction --no-progress --prefer-dist --no-blocking --prefer-lowest --prefer-stable --with "orchestra/testbench:${{ matrix.testbench }}"
           else
-            composer update --no-interaction --no-progress --prefer-dist --with "orchestra/testbench:${{ matrix.testbench }}"
+            composer update --no-interaction --no-progress --prefer-dist --no-blocking --with "orchestra/testbench:${{ matrix.testbench }}"
           fi
 
       - name: Run test suite
@@ -55,7 +59,7 @@ jobs:
           coverage: none
 
       - name: Install dependencies
-        run: composer update --no-interaction --no-progress --prefer-dist
+        run: composer update --no-interaction --no-progress --prefer-dist --no-blocking
 
       - name: composer validate
         run: composer validate --strict
