@@ -16,6 +16,15 @@ final class StripeSigner implements Signer
 {
     private const SIGNATURE_HEADER = 'stripe-signature';
 
+    /**
+     * Stripe verification (contract §2): missing header → MissingHeader,
+     * unparsable header or failed compare → InvalidSignature, stale →
+     * StaleTimestamp, otherwise the envelope must yield a non-empty string
+     * event id or MalformedBody. The signature compare runs before the
+     * tolerance check; the only compare is the single `hash_equals` seam.
+     *
+     * @param  array<string, string>  $headers  Lowercase header name => first value.
+     */
     public function verify(string $rawBody, array $headers, string $secret, int $tolerance): WebhookVerification
     {
         $header = $headers[self::SIGNATURE_HEADER] ?? null;
@@ -99,19 +108,10 @@ final class StripeSigner implements Signer
     /** JSON parse + event id extraction run only AFTER signature and tolerance. */
     private function parseEnvelope(string $rawBody): WebhookVerification
     {
-        $decoded = json_decode($rawBody, true);
+        $payload = $this->envelopePayload($rawBody);
 
-        if (! is_array($decoded)) {
+        if ($payload === null) {
             return new WebhookVerification(VerificationStatus::MalformedBody);
-        }
-
-        // json_decode(..., true) always yields string keys at runtime; the
-        // rebuild makes that provable statically so the payload satisfies the
-        // `array<string, mixed>` contract shape through the whole pipeline.
-        $payload = [];
-
-        foreach ($decoded as $key => $value) {
-            $payload[(string) $key] = $value;
         }
 
         $eventId = $payload['id'] ?? null;
@@ -128,5 +128,31 @@ final class StripeSigner implements Signer
             is_string($eventType) ? $eventType : null,
             $payload,
         );
+    }
+
+    /**
+     * Decoded envelope with provable string keys — json_decode(..., true)
+     * always yields string keys at runtime, but the rebuild makes it
+     * statically provable so the payload satisfies the
+     * `array<string, mixed>` contract shape through the whole pipeline.
+     * Null when the body is not a JSON object/array.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function envelopePayload(string $rawBody): ?array
+    {
+        $decoded = json_decode($rawBody, true);
+
+        if (! is_array($decoded)) {
+            return null;
+        }
+
+        $payload = [];
+
+        foreach ($decoded as $key => $value) {
+            $payload[(string) $key] = $value;
+        }
+
+        return $payload;
     }
 }

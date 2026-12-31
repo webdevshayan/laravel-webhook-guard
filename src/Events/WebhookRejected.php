@@ -10,6 +10,7 @@ namespace WebhookGuard\Events;
  */
 final class WebhookRejected
 {
+    /** Provider, the §7 reason code and the HTTP status it maps to. */
     public function __construct(
         public readonly string $provider,
         public readonly string $reason,

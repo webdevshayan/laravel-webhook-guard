@@ -8,6 +8,7 @@ namespace WebhookGuard\Events;
  */
 final class WebhookProcessed
 {
+    /** Provider, event id and type of the delivery whose handler succeeded. */
     public function __construct(
         public readonly string $provider,
         public readonly string $eventId,

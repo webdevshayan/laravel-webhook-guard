@@ -17,6 +17,7 @@ use WebhookGuard\Http\Middleware\VerifyWebhookSignature;
  */
 final class WebhookGuardRegistrar
 {
+    /** Router-injected so guarded routes join the host's route collection. */
     public function __construct(private readonly Router $router) {}
 
     /**
