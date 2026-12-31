@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Queue;
 use WebhookGuard\Facades\WebhookGuard;
 use WebhookGuard\Jobs\ProcessWebhook;
@@ -57,7 +58,7 @@ test('facade_route_middleware_stack_contains_no_csrf_layer', function () {
  * app's route placement (documented boundary, THREAT-MODEL.md).
  */
 test('csrf_enforcement_is_host_app_owned_not_package_owned', function () {
-    expect(class_exists(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class))->toBeTrue();
+    expect(class_exists(ValidateCsrfToken::class))->toBeTrue();
 
     $src = '';
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__, 2).'/src'));

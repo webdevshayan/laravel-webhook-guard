@@ -59,7 +59,7 @@ test('signature_candidate_variants_all_route_through_the_seam_without_exception'
         "t={$timestamp},v1=short",
         "t={$timestamp},v1=".str_repeat('a', 4096),
         "t={$timestamp},v1=".str_repeat('0', 64).',v1='.str_repeat('a', 64),
-        "t={$timestamp},v1=".substr($expected, 0, 31)."\\npadding,v1=".str_repeat('0', 64),
+        "t={$timestamp},v1=".substr($expected, 0, 31).'\\npadding,v1='.str_repeat('0', 64),
     ];
 
     foreach ($variants as $header) {

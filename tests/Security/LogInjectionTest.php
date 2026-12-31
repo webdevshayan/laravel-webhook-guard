@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
+use WebhookGuard\Events\WebhookReceived;
 use WebhookGuard\Events\WebhookRejected;
 use WebhookGuard\Tests\Support\StripeSignatures;
 
@@ -25,7 +26,7 @@ test('log_injection_via_signature_header_is_rejected_and_the_log_record_stays_cl
     $channel = $this->spyWebhookGuardLogChannel();
 
     $body = StripeSignatures::body();
-    $header = "t=".time().",v1=deadbeef\n[2026-12-31 17:00:00] production.ERROR: FORGED LOG LINE\r\n\x01\x02\x1b injected\x00";
+    $header = 't='.time().",v1=deadbeef\n[2026-12-31 17:00:00] production.ERROR: FORGED LOG LINE\r\n\x01\x02\x1b injected\x00";
 
     $response = $this->postSigned('/webhooks/stripe', $body, $header);
 
@@ -35,7 +36,7 @@ test('log_injection_via_signature_header_is_rejected_and_the_log_record_stays_cl
     $this->assertDatabaseCount('webhook_events', 0);
     Queue::assertNothingPushed();
     Event::assertDispatched(WebhookRejected::class, fn (WebhookRejected $event) => $event->reason === 'invalid_signature' && $event->statusCode === 401);
-    Event::assertNotDispatched(\WebhookGuard\Events\WebhookReceived::class);
+    Event::assertNotDispatched(WebhookReceived::class);
 
     $channel->shouldHaveReceived('error')->once()->withArgs(
         fn (string $message, array $context) => str_contains($message, 'SIGNATURE_REJECTED')
