@@ -32,6 +32,10 @@ final class VerifyWebhookSignature implements Stringable
     /** Request attribute carrying the verification result to the controller. */
     public const ATTRIBUTE = 'webhook-guard.verification';
 
+    /** Replay window fallback for a missing/non-numeric config value (contract §1 default). */
+    private const DEFAULT_TOLERANCE = 300;
+
+    /** Di-parametrized form; the route string form resolves through {@see using()}. */
     public function __construct(
         private readonly string $provider = '',
         private readonly string $signer = '',
@@ -49,6 +53,12 @@ final class VerifyWebhookSignature implements Stringable
         return self::class.':'.$this->provider.','.$this->signer;
     }
 
+    /**
+     * Fixed pipeline (contract §7): missing secret → 503 fail-closed; else
+     * delegate to the signer — `Valid` binds the verification attribute and
+     * continues, any other status returns the §7 JSON error, fires
+     * `WebhookRejected`, logs the reason code and short-circuits.
+     */
     public function handle(Request $request, Closure $next, ?string $provider = null, ?string $signer = null): mixed
     {
         $provider ??= $this->provider;
@@ -148,9 +158,9 @@ final class VerifyWebhookSignature implements Stringable
         // A misconfigured (non-numeric) tolerance falls back to the contract
         // default instead of casting garbage to 0, which would reject every
         // delivery (contract §1: int, default 300).
-        $tolerance = config('webhook-guard.tolerance', 300);
+        $tolerance = config('webhook-guard.tolerance', self::DEFAULT_TOLERANCE);
 
-        return max(0, is_numeric($tolerance) ? (int) $tolerance : 300);
+        return max(0, is_numeric($tolerance) ? (int) $tolerance : self::DEFAULT_TOLERANCE);
     }
 
     private function rawBody(Request $request): string

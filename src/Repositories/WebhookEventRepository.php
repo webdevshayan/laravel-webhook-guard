@@ -16,8 +16,13 @@ use PDOException;
  */
 final class WebhookEventRepository
 {
+    /** Idempotency table (contract §8). */
     public const TABLE = 'webhook_events';
 
+    /** SQLSTATE codes signaling a unique-constraint violation (mysql/sqlite/pgsql). */
+    private const UNIQUE_SQLSTATES = ['23000', '23505'];
+
+    /** Injected DatabaseManager; connections resolve per call. */
     public function __construct(private readonly DatabaseManager $db) {}
 
     /**
@@ -81,7 +86,7 @@ final class WebhookEventRepository
         $previous = $exception->getPrevious();
         $sqlState = $previous instanceof PDOException ? (string) $previous->getCode() : '';
 
-        $stateMatches = in_array($sqlState, ['23000', '23505'], true)
+        $stateMatches = in_array($sqlState, self::UNIQUE_SQLSTATES, true)
             || preg_match('/SQLSTATE\[(23000|23505)\]/', $exception->getMessage()) === 1;
 
         return $stateMatches && preg_match('/unique|duplicate/i', $exception->getMessage()) === 1;
