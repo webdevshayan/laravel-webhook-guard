@@ -191,5 +191,5 @@ vendor/bin/pint --test
 ```
 
 CI runs the Pest matrix (PHP 8.2/8.3 × Laravel 11/12 + one prefer-lowest job) plus PHPStan
-(level 8), Pint and `composer validate --strict`. See `docs/TESTING.md` for the exact
+(level `max`), Pint and `composer validate --strict`. See `docs/TESTING.md` for the exact
 behavior matrix and `contracts/package.md` for the public API contract.

@@ -1,6 +1,6 @@
 # laravel-webhook-guard — Testing Matrix
 
-Tooling: **Pest** (via `orchestra/testbench`, Laravel 11/12 apps), **PHPStan** level 8 on
+Tooling: **Pest** (via `orchestra/testbench`, Laravel 11/12 apps), **PHPStan** level `max` on
 `src/` + `config/`, **Pint** (laravel preset, `--test --dirty`), **CI** = Pest + PHPStan + Pint +
 `composer validate` on PHP {8.2, 8.3} × Laravel {11.*, 12.*} plus one prefer-lowest job.
 A PR is mergeable only with the full matrix green. Behavior rows map 1:1 to

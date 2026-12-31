@@ -29,7 +29,7 @@ Initial release, extracted from the Slotwise billing webhook flow.
 - Config `webhook-guard.php` (providers map, tolerance=300, queue=null; contract §1) and the
   `webhook-guard` logging channel fallback.
 - Test suite: full `docs/TESTING.md` matrix (C/U signer series + feature response matrix),
-  CI on PHP 8.2/8.3 × Laravel 11/12 + one prefer-lowest job, PHPStan level 8, Pint.
+  CI on PHP 8.2/8.3 × Laravel 11/12 + one prefer-lowest job, PHPStan level `max`, Pint.
 
 ### Non-goals (v0.1)
 
