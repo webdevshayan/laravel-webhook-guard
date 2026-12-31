@@ -3,20 +3,26 @@
 namespace WebhookGuard;
 
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 
 /**
  * Registers config, the facade backing service and the publish tags
- * `webhook-guard-config` / `webhook-guard-migrations` (contract §1, §8).
+ * `webhook-guard-config` / `webhook-guard-migrations` (contract §1, §6, §8).
  */
 final class WebhookGuardServiceProvider extends ServiceProvider
 {
-    /** Merge package config and ensure the log channel exists. */
+    /** Merge package config, bind the registrar and ensure the log channel exists. */
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/webhook-guard.php', 'webhook-guard');
 
         $this->registerWebhookGuardLogChannel();
+
+        $this->app->singleton('webhook-guard', static function (Application $app): WebhookGuardRegistrar {
+            return new WebhookGuardRegistrar($app->make(Router::class));
+        });
     }
 
     /** Register the publishable config and migration files. */
