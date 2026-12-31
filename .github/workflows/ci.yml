@@ -61,7 +61,7 @@ jobs:
         run: composer validate --strict
 
       - name: PHPStan
-        run: vendor/bin/phpstan analyse --error-format=github
+        run: vendor/bin/phpstan analyse --error-format=github --memory-limit=512M
 
       - name: Pint
         run: vendor/bin/pint --test
