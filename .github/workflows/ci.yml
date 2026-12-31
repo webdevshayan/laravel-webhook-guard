@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3']
+        testbench: ['^9.0', '^10.0']
+        include:
+          # contract §11: one prefer-lowest job (Laravel 11.x lowest on PHP 8.2)
+          - php: '8.2'
+            testbench: '^9.0'
+            stability: prefer-lowest
+    name: Pest — PHP ${{ matrix.php }} · testbench ${{ matrix.testbench }}${{ matrix.stability == 'prefer-lowest' && ' (prefer-lowest)' || '' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, pdo_sqlite
+          coverage: none
+
+      - name: Install dependencies
+        # --no-blocking: composer >= 2.11 refuses to install versions with open
+        # security advisories. The matrix must install EOL'd framework lines
+        # (Laravel 11.x) to verify compatibility; CVE monitoring is a separate
+        # concern from compatibility testing (see PUBLISH.md / SHIP_NOTES.md).
+        run: |
+          if [ "${{ matrix.stability }}" = "prefer-lowest" ]; then
+            composer update --no-interaction --no-progress --prefer-dist --no-blocking --prefer-lowest --prefer-stable --with "orchestra/testbench:${{ matrix.testbench }}"
+          else
+            composer update --no-interaction --no-progress --prefer-dist --no-blocking --with "orchestra/testbench:${{ matrix.testbench }}"
+          fi
+
+      - name: Run test suite
+        run: vendor/bin/pest
+
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    name: PHPStan + Pint + composer validate
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Install dependencies
+        run: composer update --no-interaction --no-progress --prefer-dist --no-blocking
+
+      - name: composer validate
+        run: composer validate --strict
+
+      - name: PHPStan
+        run: vendor/bin/phpstan analyse --error-format=github --memory-limit=512M
+
+      - name: Pint
+        run: vendor/bin/pint --test
