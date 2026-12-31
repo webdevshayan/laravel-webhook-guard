@@ -18,7 +18,11 @@ use WebhookGuard\Support\WebhookGuardLog;
  * caught, recorded (status failed + exception column) and error-logged on the
  * `webhook-guard` channel — never rethrown, so the queue records success and
  * no retry storm starts. Unknown event types reach the handler untouched;
- * filtering is the handler's concern.
+ * filtering is the handler's concern. The failure log JSON-encodes the event
+ * id and exception message: both can carry newlines from provider-shaped
+ * data, and the message itself is written raw by the log writer, so only the
+ * encoded form keeps the log line format unforgable (context arrays are
+ * JSON-encoded by the writer regardless).
  */
 final class ProcessWebhook implements ShouldQueue
 {
@@ -48,8 +52,8 @@ final class ProcessWebhook implements ShouldQueue
                 'webhook-guard: handler %s failed for %s event %s: %s',
                 $this->handlerClass,
                 $this->provider,
-                $this->eventId,
-                $exception->getMessage(),
+                json_encode($this->eventId),
+                json_encode($exception->getMessage()),
             ), ['provider' => $this->provider, 'event_id' => $this->eventId]);
         }
     }
