@@ -145,7 +145,12 @@ final class VerifyWebhookSignature implements Stringable
 
     private function tolerance(): int
     {
-        return max(0, (int) config('webhook-guard.tolerance', 300));
+        // A misconfigured (non-numeric) tolerance falls back to the contract
+        // default instead of casting garbage to 0, which would reject every
+        // delivery (contract §1: int, default 300).
+        $tolerance = config('webhook-guard.tolerance', 300);
+
+        return max(0, is_numeric($tolerance) ? (int) $tolerance : 300);
     }
 
     private function rawBody(Request $request): string

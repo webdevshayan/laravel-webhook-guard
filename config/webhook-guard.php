@@ -3,6 +3,10 @@
 // Webhook verification configuration (contract §1).
 // Publish with: php artisan vendor:publish --tag=webhook-guard-config
 
+// A non-numeric WEBHOOK_GUARD_TOLERANCE must not degrade to 0 (which would
+// reject every delivery); it falls back to the contract default of 300.
+$tolerance = env('WEBHOOK_GUARD_TOLERANCE', 300);
+
 return [
 
     /*
@@ -34,7 +38,7 @@ return [
     |
     */
 
-    'tolerance' => (int) env('WEBHOOK_GUARD_TOLERANCE', 300),
+    'tolerance' => is_numeric($tolerance) ? (int) $tolerance : 300,
 
     /*
     |--------------------------------------------------------------------------

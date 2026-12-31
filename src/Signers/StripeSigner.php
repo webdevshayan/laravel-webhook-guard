@@ -99,10 +99,19 @@ final class StripeSigner implements Signer
     /** JSON parse + event id extraction run only AFTER signature and tolerance. */
     private function parseEnvelope(string $rawBody): WebhookVerification
     {
-        $payload = json_decode($rawBody, true);
+        $decoded = json_decode($rawBody, true);
 
-        if (! is_array($payload)) {
+        if (! is_array($decoded)) {
             return new WebhookVerification(VerificationStatus::MalformedBody);
+        }
+
+        // json_decode(..., true) always yields string keys at runtime; the
+        // rebuild makes that provable statically so the payload satisfies the
+        // `array<string, mixed>` contract shape through the whole pipeline.
+        $payload = [];
+
+        foreach ($decoded as $key => $value) {
+            $payload[(string) $key] = $value;
         }
 
         $eventId = $payload['id'] ?? null;
