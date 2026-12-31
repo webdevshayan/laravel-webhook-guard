@@ -2,11 +2,17 @@
 
 namespace WebhookGuard\Tests;
 
-use Illuminate\Foundation\Testing\TestResponse;
+use Illuminate\Log\LogManager;
+use Illuminate\Routing\Router;
+use Illuminate\Testing\TestResponse;
+use Mockery;
+use Mockery\MockInterface;
 use Orchestra\Testbench\TestCase as TestbenchTestCase;
+use WebhookGuard\Http\Middleware\VerifyWebhookSignature;
 use WebhookGuard\Signers\StripeSigner;
 use WebhookGuard\Tests\Support\StripeSignatures;
 use WebhookGuard\Tests\Support\TestHandler;
+use WebhookGuard\Tests\Support\TestWebhookController;
 use WebhookGuard\WebhookGuardServiceProvider;
 
 /**
@@ -53,5 +59,27 @@ abstract class TestCase extends TestbenchTestCase
             'CONTENT_TYPE' => 'application/json',
             'HTTP_STRIPE_SIGNATURE' => $signatureHeader,
         ], $rawBody);
+    }
+
+    /** Register the manual middleware + controller wiring (contract §4/§5). */
+    protected function wireSignedStripeRoute(): void
+    {
+        $this->app->make(Router::class)->post('/webhooks/stripe', [TestWebhookController::class, 'handle'])
+            ->middleware(VerifyWebhookSignature::using('stripe', StripeSigner::class));
+    }
+
+    /**
+     * Swap the log manager for spies; returns the spy receiving every
+     * `webhook-guard` channel call so tests assert via shouldHaveReceived.
+     */
+    protected function spyWebhookGuardLogChannel(): MockInterface
+    {
+        $channel = Mockery::spy();
+        $manager = Mockery::spy(LogManager::class);
+        $manager->shouldReceive('channel')->with('webhook-guard')->andReturn($channel);
+
+        $this->app->instance('log', $manager);
+
+        return $channel;
     }
 }
