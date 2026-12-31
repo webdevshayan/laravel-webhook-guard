@@ -4,6 +4,31 @@ All notable changes to `webdevshayan/laravel-webhook-guard` are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com); versions follow the
 SemVer policy in `contracts/package.md` §11 (pre-1.0: MINOR may break, documented).
 
+## [0.1.1] - 2026-12-31
+
+Security and quality review pass. No public-API changes; adoption requires no action.
+
+### Security
+
+- Security review of the webhook endpoint surface, documented as `docs/THREAT-MODEL.md`
+  (trust boundaries, attacker capabilities pinned by tests, post-authentication signing
+  oracle, CSRF posture, log-forgery analysis).
+- **Fixed (LOW, log forgery):** the `HANDLER_FAILED` failure-log message embedded the raw
+  event id and exception message, so a secret holder could mint an envelope whose `id`
+  carries newlines and forge log lines. Both fields are now JSON-encoded into the message;
+  pinned by `tests/Security/PostAuthLogInjectionTest.php`.
+- New exploit suite (13 tests in `tests/Security/`): pre-auth log injection via the
+  `Stripe-Signature` header (rejection logs contain zero attacker bytes), oversized bodies
+  (bad signature → 401 before JSON decode; valid → linear memory, asserted bound), the
+  signature-comparison seam (source-seam structural pin + all candidate variants route
+  through it), mass-assignment/hydration (opaque JSON `payload` column, no Eloquent
+  hydration), and CSRF posture (POST-only routes, stateless responses).
+
+### Changed
+
+- Quality sweep: docblock coverage, named constants for magic numbers, function-size
+  trims, Pint fixers — no behavior changes.
+
 ## [0.1.0] - 2026-12-31
 
 Initial release, extracted from the Slotwise billing webhook flow.
