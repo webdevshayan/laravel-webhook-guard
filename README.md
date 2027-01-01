@@ -134,9 +134,9 @@ Fired through Laravel's event dispatcher, all readonly:
 
 - `WebhookGuard\Events\WebhookReceived(provider, eventId, eventType, payload)` — every verified
   request, **including duplicates**.
-- `WebhookGuard\Events\WebhookProcessed(provider, eventId, eventType)` — the wrapper finished
+- `WebhookGuard\Events\WebhookProcessed(provider, eventId, eventType)`, the wrapper finished
   your handler without throwing (`status = processed`, `processed_at = now`).
-- `WebhookGuard\Events\WebhookRejected(provider, reason, statusCode)` — any 401/400 path; the
+- `WebhookGuard\Events\WebhookRejected(provider, reason, statusCode)`, any 401/400 path; the
   503 path logs instead of firing an event.
 
 ## Custom signers
@@ -157,9 +157,8 @@ implementation.
   and processes nothing — the request can never "fall through" to handling.
 - Idempotency rides a database `UNIQUE(provider, event_id)` constraint, not a cache lock: no
   TTL expiry, no check-then-set race. Duplicate detection is the caught unique violation on
-  INSERT — there is no `exists()` pre-check window.
-- Handler failures are caught, recorded (`status = failed`, exception stored) and logged —
-  **never rethrown**, so the queue records success and no retry storm starts.
+  INSERT, there is no `exists()` pre-check window.
+- Handler failures are caught, recorded (`status = failed`, exception stored) and logged, **never rethrown**, so the queue records success and no retry storm starts.
 - Failures log to the `webhook-guard` channel; the package registers a daily channel if your
   app does not define one (override `logging.channels.webhook-guard` to redirect).
 

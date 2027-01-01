@@ -65,7 +65,7 @@ Build: published migration creating `webhook_events` (contract §8: `provider` V
 `event_id` VARCHAR(191), `payload` JSON, `status` VARCHAR(16) default `pending`,
 `exception` TEXT nullable, `processed_at` nullable, timestamps, UNIQUE(provider, event_id);
 portable types only — sqlite/pgsql/mysql-safe) and `WebhookEventRepository`:
-`record(provider, eventId, eventType, payload): RecordOutcome` — INSERT and interpret a caught
+`record(provider, eventId, eventType, payload): RecordOutcome`, INSERT and interpret a caught
 unique-constraint violation as `Duplicate` (no `exists()` pre-check, no TOCTOU window);
 `markProcessed(...)`, `markFailed(..., exceptionText)`.
 
@@ -130,5 +130,5 @@ Build: final pass over `contracts/package.md` row by row; `CHANGELOG.md` 0.1.0 e
   this package pins **401** (bad/missing signature) and **400** (stale, malformed) — see contract
   §7 and §11. Adopting apps own any response-envelope mapping.
 - Origin relies on Stripe retries after handler failure; the package replaces that with
-  caught + logged failures (no retry storm) — redelivery stays safe via idempotency.
+  caught + logged failures (no retry storm), redelivery stays safe via idempotency.
 - Origin's 503-on-missing-secret rule is preserved (contract §7, TESTING.md row 11).
